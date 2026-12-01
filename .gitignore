@@ -6,3 +6,6 @@ data/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+
+# predictions recreated by notebooks/step2_save_model.py
+results/*.npy

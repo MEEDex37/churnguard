@@ -44,7 +44,7 @@ def clean(X, drop=()):
     """Row-by-row rules (decided 2026-12-01). Learns nothing from the data, so it is leak-free by construction."""
     X = X.drop(columns=["CustomerID", "Churn", *drop], errors="ignore").copy()
     for c in UNKNOWN_TEXT:
-        X[c] = X[c].replace("Unknown", np.nan)
+        X[c] = X[c].mask(X[c] == "Unknown")  # mask, not replace: keeps the text type on a one-row input
     for c in UNKNOWN_ZERO:
         X[c] = X[c].replace(0, np.nan)
     X["HandsetPrice"] = pd.to_numeric(X["HandsetPrice"])
@@ -99,7 +99,42 @@ def evaluate(name, model, X, y, drop=RETENTION):
     return row, oof
 
 
+HIGH = 0.6  # Medium/High line, chosen by the user 2026-12-01; the Low/Medium line is the saved cutoff
+
+
+def score(bundle, X):
+    """Saved bundle + raw rows -> probability, risk, priority, sorted as the call list.
+    Priority = probability x MonthlyRevenue. Missing or <= 0 revenue: priority 0, "revenue unknown", ranked last."""
+    # HIGH was picked on XGBoost's scores; a model whose cutoff reaches it needs new lines (ask the user)
+    assert bundle["cutoff"] < HIGH, f"cutoff {bundle['cutoff']:.3f} is not below the High line {HIGH}"
+    p = bundle["pipeline"].predict_proba(X)[:, 1]
+    rev = pd.to_numeric(X["MonthlyRevenue"], errors="coerce")
+    known = (rev > 0).to_numpy()  # NaN > 0 is False
+    out = pd.DataFrame({"CustomerID": X["CustomerID"] if "CustomerID" in X else None,
+                        "probability": p,
+                        "risk": np.select([p >= HIGH, p >= bundle["cutoff"]], ["High", "Medium"], "Low"),
+                        "MonthlyRevenue": rev,
+                        "priority": np.where(known, p * rev, 0.0),
+                        "note": np.where(known, "", "revenue unknown")}, index=X.index)
+    return (out.assign(_known=known).sort_values(["_known", "priority", "probability"], ascending=False)
+            .drop(columns="_known"))
+
+
+class _Fixed:
+    """Stub pipeline for the self-check: returns the probability stored in column p."""
+    def predict_proba(self, X):
+        return np.c_[1 - X["p"].to_numpy(), X["p"].to_numpy()]
+
+
 if __name__ == "__main__":
+    # self-check of the risk and priority rules on four made-up rows
+    s = score({"pipeline": _Fixed(), "cutoff": 0.358},
+              pd.DataFrame({"CustomerID": [1, 2, 3, 4], "p": [0.2, 0.5, 0.7, 0.9],
+                            "MonthlyRevenue": [100, np.nan, 0, 50]}))
+    assert s["CustomerID"].tolist() == [4, 1, 3, 2], s  # known revenue by priority, then unknown by probability
+    assert s.set_index("CustomerID")["risk"].to_dict() == {1: "Low", 2: "Medium", 3: "High", 4: "High"}
+    assert s["priority"].round(6).tolist() == [45.0, 20.0, 0.0, 0.0]
+    assert s["note"].tolist() == ["", "", "revenue unknown", "revenue unknown"]
     # self-check: the cleaning rules must reproduce the step 0 counts (Data Check - 2026-12-01, full labelled file)
     X, y = load()
     C = clean(X)
