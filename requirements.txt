@@ -1,0 +1,13 @@
+# Pinned to the versions preinstalled on Google Colab (checked 2026-12-01, Colab Python 3.13.18),
+# so `pip install -r requirements.txt` in Colab only adds streamlit and pytorch-tabnet.
+# Local: Python 3.11 venv (py -3.11 -m venv .venv).
+numpy==2.4.6
+pandas==2.2.3
+scikit-learn==1.6.1
+xgboost==3.4.1
+tensorflow==2.21.0
+keras==3.13.2
+torch==2.14.1
+shap==0.54.1
+pytorch-tabnet==4.1.0
+streamlit==1.67.0

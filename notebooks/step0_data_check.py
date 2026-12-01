@@ -1,4 +1,4 @@
-"""Step 0 data check for ChurnGuard. Usage (from the repo root): .venv\Scripts\python.exe -I notebooks/step0_data_check.py data"""
+r"""Step 0 data check for ChurnGuard. Usage (from the repo root): .venv\Scripts\python.exe -I notebooks/step0_data_check.py data"""
 import sys
 from pathlib import Path
 
