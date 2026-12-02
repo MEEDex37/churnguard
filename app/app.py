@@ -147,7 +147,9 @@ with many:
                    f"{(scored['note'] != '').sum():,} customers with missing or zero revenue are ranked last. "
                    f"Click a row to see why that customer scores as they do.")
         event = st.dataframe(scored, hide_index=True, column_config=COLUMNS, alt="Customers ranked by priority",
-                             on_select="rerun", selection_mode="single-row", key="ranked")
+                             # key per upload: a selection left over from the last file crashed (IndexError) or
+                             # would show the wrong customer, seen 2026-12-02
+                             on_select="rerun", selection_mode="single-row", key=f"ranked_{up.file_id}")
         st.download_button("Download the priority list", scored.to_csv(index=False), "churnguard_priority.csv",
                            "text/csv", key="download", icon=":material/download:")
         if event.selection.rows:
