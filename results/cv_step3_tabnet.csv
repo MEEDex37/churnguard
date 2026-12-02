@@ -1,0 +1,2 @@
+model,retention_cols,recall,precision,f1,pr_auc,roc_auc,accuracy,cutoff,fit_s_per_fold,predict_s_per_fold,final_fit_s,file_bytes,settings,epochs_final_fit
+TabNet,dropped,0.8014274789701759,0.3345392636731219,0.47203663388634487,0.36746999761553373,0.6135047817942763,0.48333619021965374,0.41415950655937195,175.86207435999967,0.6403806800008169,158.14530399999785,679673,"TabNetClassifier defaults, balanced resampling (weights=1), early stop on ROC-AUC (10% of the training rows)",35

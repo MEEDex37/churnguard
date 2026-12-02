@@ -18,7 +18,9 @@ st.set_page_config(page_title="ChurnGuard", page_icon=":material/person_remove:"
 
 @st.cache_resource
 def load_bundle():
-    return joblib.load(ROOT / "models" / "xgboost.joblib"), joblib.load(ROOT / "models" / "form_defaults.joblib")
+    # the final model, chosen in step 3 (2026-12-02): tuned XGBoost
+    return (joblib.load(ROOT / "models" / "xgboost_tuned.joblib"),
+            joblib.load(ROOT / "models" / "form_defaults.joblib"))
 
 
 bundle, form = load_bundle()
@@ -45,7 +47,7 @@ st.title("ChurnGuard")
 st.caption(f"{bundle['model']}, trained on the {bundle['trained_on']}. "
            f"Risk: Low below {cut:.3f} (the model's cutoff), Medium from {cut:.3f} to {cg.HIGH}, High from {cg.HIGH}.")
 st.caption("The probability is the model's score, not a measured chance: the class weight pushes it up "
-           "(about 0.43 on average, while about 29% of customers leave). Use it to rank customers.")
+           "(about 0.47 on average, while about 29% of customers leave). Use it to rank customers.")
 
 one, many = st.tabs(["One customer", "CSV upload"])
 

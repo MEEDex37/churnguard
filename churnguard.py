@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from sklearn.base import clone
+from sklearn.base import BaseEstimator, ClassifierMixin, clone
 from sklearn.compose import ColumnTransformer, make_column_selector
 from sklearn.impute import SimpleImputer
 from sklearn.metrics import (accuracy_score, average_precision_score, f1_score, precision_recall_curve,
@@ -19,6 +19,7 @@ from sklearn.metrics import (accuracy_score, average_precision_score, f1_score, 
 from sklearn.model_selection import StratifiedKFold, train_test_split
 from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
+from sklearn.svm import SVC
 
 SEED = 42
 DATA = Path(__file__).resolve().parent / "data"
@@ -99,7 +100,86 @@ def evaluate(name, model, X, y, drop=RETENTION):
     return row, oof
 
 
-HIGH = 0.6  # Medium/High line, chosen by the user 2026-12-01; the Low/Medium line is the saved cutoff
+def _dense(X):
+    """Keras and TabNet need a dense float32 array; the encoder may hand over a sparse matrix."""
+    return np.asarray(X.toarray() if hasattr(X, "toarray") else X, dtype=np.float32)
+
+
+# ClassifierMixin must come first: with BaseEstimator first, sklearn 1.6 treats the wrapper as a non-classifier
+# and RandomizedSearchCV refuses predict_proba scoring (seen 2026-12-02)
+class SampledSVC(ClassifierMixin, BaseEstimator):
+    """RBF SVM fitted on a stratified, seeded sample of n of its training rows (SVM time grows about with
+    rows squared). Sampling happens inside fit, so CV still predicts every validation row."""
+    def __init__(self, n=10000, C=1.0, gamma="scale"):
+        self.n, self.C, self.gamma = n, C, gamma
+
+    def fit(self, X, y):
+        y = np.asarray(y)
+        if self.n < len(y):
+            X, _, y, _ = train_test_split(X, y, train_size=self.n, stratify=y, random_state=SEED)
+        self.model_ = SVC(kernel="rbf", C=self.C, gamma=self.gamma, probability=True, class_weight="balanced",
+                          random_state=SEED).fit(X, y)
+        self.classes_ = self.model_.classes_
+        return self
+
+    def predict_proba(self, X):
+        return self.model_.predict_proba(X)
+
+
+class KerasMLP(ClassifierMixin, BaseEstimator):
+    """Small Keras MLP. Leavers weigh pos_weight times more in the loss. Early stopping watches PR-AUC on a
+    10% split of the training rows it is given (never the CV validation fold)."""
+    def __init__(self, hidden=(64, 32), dropout=0.2, pos_weight=1.0, lr=1e-3, epochs=100, patience=10,
+                 batch_size=256):
+        self.hidden, self.dropout, self.pos_weight, self.lr = hidden, dropout, pos_weight, lr
+        self.epochs, self.patience, self.batch_size = epochs, patience, batch_size
+
+    def fit(self, X, y):
+        import keras
+        keras.utils.set_random_seed(SEED)
+        Xt, Xv, yt, yv = train_test_split(_dense(X), np.asarray(y), test_size=0.1, stratify=y, random_state=SEED)
+        layers = [keras.Input((Xt.shape[1],))]
+        for h in self.hidden:
+            layers += [keras.layers.Dense(h, activation="relu"), keras.layers.Dropout(self.dropout)]
+        m = keras.Sequential(layers + [keras.layers.Dense(1, activation="sigmoid")])
+        m.compile(keras.optimizers.Adam(learning_rate=self.lr), "binary_crossentropy", metrics=[keras.metrics.AUC(curve="PR", name="pr_auc")])
+        stop = keras.callbacks.EarlyStopping("val_pr_auc", mode="max", patience=self.patience,
+                                             restore_best_weights=True)
+        h = m.fit(Xt, yt, validation_data=(Xv, yv), epochs=self.epochs, batch_size=self.batch_size,
+                  class_weight={0: 1.0, 1: float(self.pos_weight)}, callbacks=[stop], verbose=0)
+        self.model_, self.epochs_run_, self.classes_ = m, len(h.history["loss"]), np.array([0, 1])
+        return self
+
+    def predict_proba(self, X):
+        p = self.model_.predict(_dense(X), batch_size=4096, verbose=0).ravel()
+        return np.c_[1 - p, p]
+
+
+class TabNet(ClassifierMixin, BaseEstimator):
+    """pytorch-tabnet with balanced resampling (weights=1: each batch draws leavers and stayers equally often).
+    Early stopping watches ROC-AUC on a 10% split of the training rows it is given."""
+    # defaults = pytorch-tabnet 4.1.0's own (n_d = n_a = 8, n_steps 3, gamma 1.3, lambda_sparse 1e-3, lr 0.02)
+    def __init__(self, n_d=8, n_steps=3, gamma=1.3, lambda_sparse=1e-3, lr=2e-2, max_epochs=100, patience=10,
+                 batch_size=1024):
+        self.n_d, self.n_steps, self.gamma, self.lambda_sparse, self.lr = n_d, n_steps, gamma, lambda_sparse, lr
+        self.max_epochs, self.patience, self.batch_size = max_epochs, patience, batch_size
+
+    def fit(self, X, y):
+        from pytorch_tabnet.tab_model import TabNetClassifier
+        Xt, Xv, yt, yv = train_test_split(_dense(X), np.asarray(y), test_size=0.1, stratify=y, random_state=SEED)
+        self.model_ = TabNetClassifier(n_d=self.n_d, n_a=self.n_d, n_steps=self.n_steps, gamma=self.gamma,
+                                       lambda_sparse=self.lambda_sparse, optimizer_params={"lr": self.lr},
+                                       seed=SEED, verbose=0)
+        self.model_.fit(Xt, yt, eval_set=[(Xv, yv)], eval_metric=["auc"], weights=1, max_epochs=self.max_epochs,
+                        patience=self.patience, batch_size=self.batch_size)
+        self.epochs_run_, self.classes_ = len(self.model_.history["loss"]), np.array([0, 1])
+        return self
+
+    def predict_proba(self, X):
+        return self.model_.predict_proba(_dense(X))
+
+
+HIGH = 0.6  # Medium/High line, chosen by the user 2026-12-01, kept for the tuned XGBoost 2026-12-02; Low/Medium = saved cutoff
 
 
 def score(bundle, X):
@@ -143,4 +223,6 @@ if __name__ == "__main__":
     assert C["AgeHH1_unknown"].sum() == 13917 + 909 and C["IncomeGroup_unknown"].sum() == 12835
     assert C["ServiceArea"].dropna().str.len().eq(3).all()
     assert not any(c in clean(X, RETENTION) for c in RETENTION)
+    from sklearn.base import is_classifier
+    assert all(is_classifier(build(m())) for m in (SampledSVC, KerasMLP, TabNet)), "wrapper not seen as a classifier"
     print("self-check passed:", C.shape[1], "columns after cleaning,", C.select_dtypes("number").shape[1], "numeric")

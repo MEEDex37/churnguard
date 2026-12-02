@@ -1,0 +1,2 @@
+model,retention_cols,recall,precision,f1,pr_auc,roc_auc,accuracy,cutoff,fit_s_per_fold,predict_s_per_fold,final_fit_s,file_bytes,settings
+SVM (RBF) (tuned),dropped,0.8397484918004928,0.3255913553403176,0.4692448306151034,0.3770610444652799,0.617283117422427,0.4525307931532679,0.2251349179513327,148.0059149199995,24.846291180000115,147.85068519999913,10823784,"RBF, C=1, probability=True, class_weight=""balanced"", 10,000-row stratified sample per fit | tuned: {'C': 0.8179499475211672, 'gamma': 0.0037520558551242854}"

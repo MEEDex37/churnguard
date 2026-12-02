@@ -1,0 +1,2 @@
+model,retention_cols,recall,precision,f1,pr_auc,roc_auc,accuracy,cutoff,fit_s_per_fold,predict_s_per_fold,rerun_max_oof_diff,final_fit_s,file_bytes,settings
+XGBoost,dropped,0.7654855977568188,0.3597125174685566,0.4894333677405335,0.4359518457582233,0.6565451395605955,0.5397311261845875,0.35798609256744385,2.575877820001915,0.21325048000144306,0.0,2.486793800002488,413108,"defaults, scale_pos_weight=2.47"

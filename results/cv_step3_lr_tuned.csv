@@ -1,0 +1,2 @@
+model,retention_cols,recall,precision,f1,pr_auc,roc_auc,accuracy,cutoff,fit_s_per_fold,predict_s_per_fold,final_fit_s,file_bytes,settings
+Logistic Regression (tuned),dropped,0.812303509219135,0.3313921242373821,0.47073885318955117,0.3762830110000284,0.617368390412276,0.4735901266008767,0.4391676668009454,1.3701621000014712,0.14400583999959055,1.5009739000015543,15630,"class_weight=""balanced"", max_iter=2000 | tuned: {'C': 0.0060252157362038605}"
