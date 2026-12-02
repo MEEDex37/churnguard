@@ -200,6 +200,26 @@ def score(bundle, X):
             .drop(columns="_known"))
 
 
+def explain(bundle, X):
+    """SHAP values of a saved XGBoost bundle per raw field -> (table rows x fields, base value), in log-odds:
+    positive raises the risk, negative lowers it; base + row sum = the model's log-odds for that row.
+    Uses XGBoost's own TreeSHAP (pred_contribs), equal to shap.TreeExplainer on 2,000 holdout rows (checked
+    2026-12-02), so the app needs no shap package. One-hot columns and the "_unknown" flags are summed into their
+    field; SHAP values add up, so the sum is exact."""
+    import xgboost as xgb
+    pipe = bundle["pipeline"]
+    contrib = pipe[-1].get_booster().predict(xgb.DMatrix(pipe[:-1].transform(X)), pred_contribs=True)
+    fields = []  # raw field of each encoded column, by position: numbers 1 column each, text 1 per category
+    for name, steps, cols in pipe.named_steps["prep"].transformers_:
+        if name == "num":
+            fields += [c.removesuffix("_unknown") for c in cols]
+        elif name == "txt":
+            fields += [c for c, cats in zip(cols, steps[-1].categories_) for _ in cats]
+    assert len(fields) == contrib.shape[1] - 1, f"{len(fields)} fields for {contrib.shape[1] - 1} columns"
+    vals = pd.DataFrame(contrib[:, :-1].T, index=fields, columns=X.index).groupby(level=0, sort=False).sum().T
+    return vals, float(contrib[0, -1])
+
+
 class _Fixed:
     """Stub pipeline for the self-check: returns the probability stored in column p."""
     def predict_proba(self, X):
@@ -225,4 +245,12 @@ if __name__ == "__main__":
     assert not any(c in clean(X, RETENTION) for c in RETENTION)
     from sklearn.base import is_classifier
     assert all(is_classifier(build(m())) for m in (SampledSVC, KerasMLP, TabNet)), "wrapper not seen as a classifier"
+    # self-check of explain() on the final model, 500 rows of the 80% part (never the test part)
+    import joblib
+    bundle = joblib.load(Path(__file__).resolve().parent / "models" / "xgboost_tuned.joblib")
+    Xs = split(X, y)[0].iloc[:500]
+    vals, base = explain(bundle, Xs)
+    assert set(vals.columns) == {c for c in clean(X, RETENTION) if not c.endswith("_unknown")}, "not the raw fields"
+    p = bundle["pipeline"].predict_proba(Xs)[:, 1]
+    assert np.allclose(1 / (1 + np.exp(-(base + vals.sum(axis=1)))), p, atol=1e-5), "SHAP sum != probability"
     print("self-check passed:", C.shape[1], "columns after cleaning,", C.select_dtypes("number").shape[1], "numeric")
