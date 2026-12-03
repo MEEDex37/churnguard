@@ -2,7 +2,7 @@
 
 Loads each saved bundle as it is (no refitting, no new cutoff), scores the test rows with the cutoff chosen on the
 out-of-fold predictions, and writes results/test_step3.csv. Refuses to run twice.
-Run from the repo root, only after the user said yes:
+Run from the repo root, once, after the final model has been chosen on the cross-validation table:
   .venv\\Scripts\\python.exe notebooks\\step3_test.py --yes-use-the-test-set
 """
 import sys
@@ -21,7 +21,7 @@ import churnguard as cg  # noqa: E402  (the wrapper classes must be importable t
 OUT = ROOT / "results" / "test_step3.csv"
 FILES = ["lr_tuned", "xgboost_tuned", "rf_tuned", "svm_tuned", "mlp_tuned", "tabnet_tuned"]
 
-assert "--yes-use-the-test-set" in sys.argv, "the test set is used once, after the user says yes; see the docstring"
+assert "--yes-use-the-test-set" in sys.argv, "the test set is used only once; see the docstring"
 assert not OUT.exists(), f"{OUT.name} exists: the test set was already used, don't score it again"
 X, y = cg.load()
 X_train, X_test, y_train, y_test = cg.split(X, y)

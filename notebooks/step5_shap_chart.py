@@ -1,7 +1,7 @@
 """Step 5: one overall SHAP chart for the report: which fields the final model relies on most, across customers.
 
 Runs churnguard.explain() (XGBoost's own TreeSHAP, summed into the 53 original fields) on the holdout file
-(20,000 customers the model never trained on; the user's choice, 2026-12-04). Never the test part.
+(20,000 customers the model never trained on). Never the test part.
 Importance of a field = the mean of |SHAP value| over customers, taken AFTER explain() has summed each field's
 encoded columns per customer (abs per encoded column first would inflate fields with many categories).
 Writes results/shap_overall.csv (all 53 fields) and results/figures/shap_overall.png (top 15).

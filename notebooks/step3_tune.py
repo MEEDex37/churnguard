@@ -1,5 +1,4 @@
-"""Step 3 tuning (the user's choice, 2026-12-02): random search, 12 settings per model, 3-fold CV on the 80% part,
-scored by PR-AUC. The test part is not touched. Writes
+"""Step 3 tuning: random search, 12 settings per model, 3-fold CV on the 80% part, scored by PR-AUC. The test part is not touched. Writes
   results/tune_<key>.csv   every setting tried, with its mean and spread of PR-AUC over the 3 folds
   results/tune_<key>.json  the best setting
 Then run  step3_models.py <key> --tuned  to score that setting with the normal 5-fold CV and save it.
@@ -51,8 +50,8 @@ def main(key):
     search.fit(X_train, y_train)
     r = pd.DataFrame(search.cv_results_)
     cols = [c for c in r if c.startswith("param_")] + ["mean_test_score", "std_test_score", "mean_fit_time"]
-    r = r[cols].rename(columns=lambda c: c.replace("param_model__", "")).sort_values("mean_test_score",
-                                                                                   ascending=False)
+    r = r[cols].rename(columns=lambda c: c.replace("param_model__", ""))
+    r = r.sort_values("mean_test_score", ascending=False)
     r.to_csv(ROOT / "results" / f"tune_{key}.csv", index=False)
     best = {k.replace("model__", ""): v for k, v in search.best_params_.items()}
     (ROOT / "results" / f"tune_{key}.json").write_text(

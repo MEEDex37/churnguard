@@ -142,7 +142,8 @@ class KerasMLP(ClassifierMixin, BaseEstimator):
         for h in self.hidden:
             layers += [keras.layers.Dense(h, activation="relu"), keras.layers.Dropout(self.dropout)]
         m = keras.Sequential(layers + [keras.layers.Dense(1, activation="sigmoid")])
-        m.compile(keras.optimizers.Adam(learning_rate=self.lr), "binary_crossentropy", metrics=[keras.metrics.AUC(curve="PR", name="pr_auc")])
+        m.compile(keras.optimizers.Adam(learning_rate=self.lr), "binary_crossentropy",
+                  metrics=[keras.metrics.AUC(curve="PR", name="pr_auc")])
         stop = keras.callbacks.EarlyStopping("val_pr_auc", mode="max", patience=self.patience,
                                              restore_best_weights=True)
         h = m.fit(Xt, yt, validation_data=(Xv, yv), epochs=self.epochs, batch_size=self.batch_size,
@@ -179,13 +180,15 @@ class TabNet(ClassifierMixin, BaseEstimator):
         return self.model_.predict_proba(_dense(X))
 
 
-HIGH = 0.6  # Medium/High line, chosen by the user 2026-12-01, kept for the tuned XGBoost 2026-12-02; Low/Medium = saved cutoff
+# Medium/High line, chosen on XGBoost's out-of-fold scores and kept for the tuned XGBoost.
+# The Low/Medium line is the model's saved cutoff.
+HIGH = 0.6
 
 
 def score(bundle, X):
     """Saved bundle + raw rows -> probability, risk, priority, sorted as the call list.
     Priority = probability x MonthlyRevenue. Missing or <= 0 revenue: priority 0, "revenue unknown", ranked last."""
-    # HIGH was picked on XGBoost's scores; a model whose cutoff reaches it needs new lines (ask the user)
+    # HIGH was picked on XGBoost's scores; a model whose cutoff reaches it needs new risk lines first
     assert bundle["cutoff"] < HIGH, f"cutoff {bundle['cutoff']:.3f} is not below the High line {HIGH}"
     p = bundle["pipeline"].predict_proba(X)[:, 1]
     rev = pd.to_numeric(X["MonthlyRevenue"], errors="coerce")

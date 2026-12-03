@@ -47,12 +47,15 @@ def make(key, ratio, svm_n):
         return (RandomForestClassifier(class_weight="balanced", n_jobs=-1, random_state=cg.SEED),
                 'defaults (100 trees, full depth), class_weight="balanced"')
     if key == "svm":
-        return cg.SampledSVC(n=svm_n), f'RBF, C=1, probability=True, class_weight="balanced", {svm_n:,}-row stratified sample per fit'
+        return (cg.SampledSVC(n=svm_n),
+                f'RBF, C=1, probability=True, class_weight="balanced", {svm_n:,}-row stratified sample per fit')
     if key == "mlp":
         m = cg.KerasMLP(pos_weight=ratio)
-        return m, f"Dense {m.hidden} relu, dropout {m.dropout}, adam, leaver weight {ratio:.2f}, early stop on PR-AUC (10% of the training rows)"
+        return m, (f"Dense {m.hidden} relu, dropout {m.dropout}, adam, leaver weight {ratio:.2f}, "
+                   "early stop on PR-AUC (10% of the training rows)")
     if key == "tabnet":
-        return cg.TabNet(), "TabNetClassifier defaults, balanced resampling (weights=1), early stop on ROC-AUC (10% of the training rows)"
+        return cg.TabNet(), ("TabNetClassifier defaults, balanced resampling (weights=1), "
+                             "early stop on ROC-AUC (10% of the training rows)")
     raise SystemExit(f"unknown model key {key!r}; use one of {list(NAMES)}")
 
 
