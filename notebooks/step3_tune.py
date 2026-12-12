@@ -1,10 +1,6 @@
-"""Step 3 tuning: random search, 12 settings per model, 3-fold CV on the 80% part, scored by PR-AUC. The test part is not touched. Writes
-  results/tune_<key>.csv   every setting tried, with its mean and spread of PR-AUC over the 3 folds
-  results/tune_<key>.json  the best setting
-Then run  step3_models.py <key> --tuned  to score that setting with the normal 5-fold CV and save it.
-
-Run from the repo root:  .venv\\Scripts\\python.exe notebooks\\step3_tune.py xgboost
-"""
+# Step 3 tuning: try 12 random settings for one model (3-fold CV, PR-AUC) and save the best one.
+# Writes results/tune_<key>.csv (all tries) and results/tune_<key>.json (best setting).
+# Run: .venv\Scripts\python.exe notebooks\step3_tune.py xgboost    then step3_models.py xgboost --tuned
 import json
 import sys
 import time
@@ -20,6 +16,7 @@ sys.path.insert(0, str(ROOT / "notebooks"))
 import churnguard as cg  # noqa: E402
 from step3_models import NAMES, make  # noqa: E402
 
+# the settings each model can try
 TRIES = 12
 SPACES = {
     "lr": {"C": loguniform(1e-3, 1e2)},
@@ -38,16 +35,20 @@ SPACES = {
 
 def main(key):
     X, y = cg.load()
-    X_train, X_test, y_train, y_test = cg.split(X, y)  # X_test is not touched
+    X_train, X_test, y_train, y_test = cg.split(X, y)
     ratio = (y_train == 0).sum() / (y_train == 1).sum()
     model, _ = make(key, ratio, 10000)
+
+    # SVM uses one core per fit, so it runs 4 fits at once
     search = RandomizedSearchCV(
         cg.build(model), {f"model__{k}": v for k, v in SPACES[key].items()}, n_iter=TRIES,
         scoring="average_precision", cv=StratifiedKFold(3, shuffle=True, random_state=cg.SEED),
         random_state=cg.SEED, refit=False, error_score="raise",
-        n_jobs=4 if key == "svm" else 1)  # libsvm uses one core, so 4 SVM fits run side by side
+        n_jobs=4 if key == "svm" else 1)
     t = time.perf_counter()
     search.fit(X_train, y_train)
+
+    # save every try and the best setting
     r = pd.DataFrame(search.cv_results_)
     cols = [c for c in r if c.startswith("param_")] + ["mean_test_score", "std_test_score", "mean_fit_time"]
     r = r[cols].rename(columns=lambda c: c.replace("param_model__", ""))
@@ -55,7 +56,7 @@ def main(key):
     r.to_csv(ROOT / "results" / f"tune_{key}.csv", index=False)
     best = {k.replace("model__", ""): v for k, v in search.best_params_.items()}
     (ROOT / "results" / f"tune_{key}.json").write_text(
-        json.dumps(best, default=lambda o: o.item(), indent=1))  # .item(): numpy numbers -> plain numbers
+        json.dumps(best, default=lambda o: o.item(), indent=1))
     pd.set_option("display.width", 220)
     print(NAMES[key], f"search took {time.perf_counter() - t:.0f} s")
     print(r.round(4).to_string(index=False))

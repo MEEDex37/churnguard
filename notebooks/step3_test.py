@@ -1,10 +1,6 @@
-"""Step 3, the ONE use of the 20% test part (Project Plan: "used once, at the very end").
-
-Loads each saved bundle as it is (no refitting, no new cutoff), scores the test rows with the cutoff chosen on the
-out-of-fold predictions, and writes results/test_step3.csv. Refuses to run twice.
-Run from the repo root, once, after the final model has been chosen on the cross-validation table:
-  .venv\\Scripts\\python.exe notebooks\\step3_test.py --yes-use-the-test-set
-"""
+# Step 3: score the six tuned models on the 20% test part. This is the only time the test part is used,
+# so the script refuses to run if results/test_step3.csv already exists.
+# Run: .venv\Scripts\python.exe notebooks\step3_test.py --yes-use-the-test-set
 import sys
 import time
 from pathlib import Path
@@ -16,15 +12,17 @@ from sklearn.metrics import (accuracy_score, average_precision_score, f1_score, 
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import churnguard as cg  # noqa: E402  (the wrapper classes must be importable to load the bundles)
+import churnguard as cg  # noqa: E402
 
 OUT = ROOT / "results" / "test_step3.csv"
 FILES = ["lr_tuned", "xgboost_tuned", "rf_tuned", "svm_tuned", "mlp_tuned", "tabnet_tuned"]
 
-assert "--yes-use-the-test-set" in sys.argv, "the test set is used only once; see the docstring"
+assert "--yes-use-the-test-set" in sys.argv, "the test set is used only once; add --yes-use-the-test-set"
 assert not OUT.exists(), f"{OUT.name} exists: the test set was already used, don't score it again"
 X, y = cg.load()
 X_train, X_test, y_train, y_test = cg.split(X, y)
+
+# each saved model as it is: no retraining, its own cutoff from cross-validation
 rows = []
 for f in FILES:
     b = joblib.load(ROOT / "models" / f"{f}.joblib")

@@ -1,8 +1,5 @@
-"""Step 3: join the six results/cv_step3_<key>.csv rows into one table and print it.
-Run from the repo root after step3_models.py has run for every model:
-  .venv\\Scripts\\python.exe notebooks\\step3_table.py           (default settings -> results/cv_step3_all.csv)
-  .venv\\Scripts\\python.exe notebooks\\step3_table.py --tuned   (tuned settings -> results/cv_step3_all_tuned.csv)
-"""
+# Step 3: put the six models' CV results into one table, sorted by PR-AUC.
+# Run: .venv\Scripts\python.exe notebooks\step3_table.py          (add --tuned for the tuned models)
 import sys
 from pathlib import Path
 

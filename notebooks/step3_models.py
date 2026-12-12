@@ -1,16 +1,7 @@
-"""Step 3: the six models through the one pipeline, 5-fold CV on the 80% part, then fit on the whole 80% and save.
-
-One model per run, so a crash or a slow model never loses the others. Each run writes
-  results/cv_step3_<key>.csv   one row: the CV metrics, the saved file size, the settings
-  results/oof_<key>_step3.npy  the out-of-fold probabilities (git-ignored)
-  models/<key>.joblib          pipeline + cutoff, the same bundle as step 2 (its size = the model size)
-The test part is not touched. Settings are library defaults plus class weights: NOT tuned.
-
-Run from the repo root:
-  .venv\\Scripts\\python.exe notebooks\\step3_models.py rf             (keys: lr xgboost rf svm mlp tabnet)
-  .venv\\Scripts\\python.exe notebooks\\step3_models.py rf --twice     (CV twice, reports whether they match)
-  .venv\\Scripts\\python.exe notebooks\\step3_models.py rf --smoke     (2,000 rows, saves nothing in the repo)
-"""
+# Step 3: 5-fold CV for one of the six models, then train it on the whole 80% part and save it.
+# Writes results/cv_step3_<key>.csv, results/oof_<key>_step3.npy and models/<key>.joblib
+# Run: .venv\Scripts\python.exe notebooks\step3_models.py rf    (keys: lr xgboost rf svm mlp tabnet)
+#      add --tuned to use the best setting from step3_tune.py, --smoke for a quick 2,000-row test run
 import argparse
 import json
 import sys
@@ -30,12 +21,11 @@ NAMES = {"lr": "Logistic Regression", "xgboost": "XGBoost", "rf": "Random Forest
          "mlp": "Keras MLP", "tabnet": "TabNet"}
 
 
+# a new untrained model with its class weight (ratio = stayers per leaver)
 def make(key, ratio, svm_n):
-    """A fresh, unfitted model. ratio = stayers per leaver in the 80% part (the class weight)."""
     if key == "lr":
         import warnings
         from sklearn.linear_model import LogisticRegression
-        # sklearn 1.6.1 passes a print option newer scipy no longer knows; it only affects printing (notebook 02)
         warnings.filterwarnings("ignore", message="Unknown solver options")
         return LogisticRegression(class_weight="balanced", max_iter=2000), 'class_weight="balanced", max_iter=2000'
     if key == "xgboost":
@@ -70,7 +60,7 @@ def main():
     tag = "_tuned" if a.tuned else ""
 
     X, y = cg.load()
-    X_train, X_test, y_train, y_test = cg.split(X, y)  # X_test is not touched
+    X_train, X_test, y_train, y_test = cg.split(X, y)
     if a.smoke:
         X_train, _, y_train, _ = cg.train_test_split(X_train, y_train, train_size=2000, stratify=y_train,
                                                      random_state=cg.SEED)
@@ -82,6 +72,7 @@ def main():
         m, s = make(a.key, ratio, min(a.svm_n, int(len(y_train) * 0.8)))
         return m.set_params(**best), s + (f" | tuned: {best}" if best else "")
 
+    # cross-validation (twice with --twice, to check the results repeat)
     model, settings = fresh()
     row, oof = cg.evaluate(name, model, X_train, y_train)
     if a.twice:
@@ -91,6 +82,7 @@ def main():
               + ", ".join(f"{k} {row[k]:.6f} vs {row2[k]:.6f}" for k in ("recall", "pr_auc", "roc_auc", "cutoff")))
         row["rerun_max_oof_diff"] = diff
 
+    # train on the whole 80% part and save
     t = time.perf_counter()
     pipe = cg.build(model).fit(X_train, y_train)
     row["final_fit_s"] = time.perf_counter() - t
@@ -99,7 +91,7 @@ def main():
     joblib.dump({"pipeline": pipe, "cutoff": row["cutoff"], "model": name,
                  "trained_on": f"80% part, {len(y_train):,} rows, seed {cg.SEED}"}, out)
     row["file_bytes"] = out.stat().st_size
-    # the saved file must give the same scores as the model in memory, or the size measures the wrong thing
+    # the reloaded file must give the same scores as the model in memory
     back = joblib.load(out)["pipeline"].predict_proba(X_train.iloc[:500])[:, 1]
     assert np.allclose(back, pipe.predict_proba(X_train.iloc[:500])[:, 1], atol=1e-6), "reloaded model differs"
     row["settings"] = settings

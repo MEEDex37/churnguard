@@ -1,4 +1,4 @@
-# Kaggle data: licence "Unknown", never pushed
+# Kaggle data, not shared on GitHub
 data/
 
 # Python
@@ -7,16 +7,14 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 
-# predictions recreated by notebooks/step2_save_model.py and step3_models.py
+# saved predictions, made again by the step scripts
 results/*.npy
 
-# non-final models, recreated by notebooks/step3_models.py (user's choice 2026-12-02;
-# rf.joblib is 139.5 MB, over GitHub's 100 MB limit). Only the final model is pushed.
+# the other models are too big for GitHub (rf.joblib is 139.5 MB), step3_models.py makes them again
 models/lr.joblib
 models/rf.joblib
 models/svm.joblib
 models/mlp.joblib
 models/tabnet.joblib
-# tuned versions: only the final model (tuned XGBoost, chosen 2026-12-02) is pushed
 models/*_tuned.joblib
 !models/xgboost_tuned.joblib

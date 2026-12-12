@@ -1,0 +1,24 @@
+# dark theme with a light-blue accent
+[theme]
+base = "dark"
+primaryColor = "#5BA3D9"
+backgroundColor = "#0F141A"
+secondaryBackgroundColor = "#1C232C"
+textColor = "#E6EAF0"
+borderColor = "#2E3742"
+baseRadius = "0.5rem"
+paddingTop = "2.5rem"
+dataframeHeaderBackgroundColor = "#171D24"
+
+# risk levels: Low = green, Medium = orange, High = red (badges, dots); blue = the info note
+greenColor = "#3FB57F"
+greenBackgroundColor = "#173226"
+greenTextColor = "#8FD9B3"
+orangeColor = "#E0A53A"
+orangeBackgroundColor = "#3A2C0E"
+orangeTextColor = "#F2C86B"
+redColor = "#E56A4E"
+redBackgroundColor = "#3D1A14"
+redTextColor = "#F4A08C"
+blueBackgroundColor = "#142536"
+blueTextColor = "#CFE3F5"

@@ -1,10 +1,6 @@
-# Main place to run: VS Code on the laptop, Python 3.13 venv:
+# Python 3.13
 #   py -3.13 -m venv .venv
 #   .venv\Scripts\python.exe -m pip install -r requirements.txt
-# Backup: Google Colab. Versions are pinned to Colab's preinstalled ones (checked 2026-12-01,
-# Colab Python 3.13.18), so installing this file in Colab only adds streamlit and pytorch-tabnet.
-# Exception: matplotlib (added 2026-12-04 for the step 5 charts) is pinned to the laptop's version;
-# Colab's own matplotlib version was not checked, so Colab may change its copy.
 numpy==2.4.6
 pandas==2.2.3
 scikit-learn==1.6.1
@@ -16,5 +12,5 @@ shap==0.54.1
 pytorch-tabnet==4.1.0
 streamlit==1.67.0
 matplotlib==3.11.2
-# Lets VS Code run notebook cells with this venv. Not pinned: Colab already ships its own copy.
+# for running the notebooks in VS Code
 ipykernel

@@ -1,4 +1,5 @@
-r"""Step 0 data check for ChurnGuard. Usage (from the repo root): .venv\Scripts\python.exe -I notebooks/step0_data_check.py data"""
+# First look at the raw data: shapes, missing values, churn rate, text columns.
+# Run: .venv\Scripts\python.exe notebooks\step0_data_check.py data
 import sys
 from pathlib import Path
 
@@ -7,7 +8,7 @@ import pandas as pd
 d = Path(sys.argv[1])
 pd.set_option("display.width", 200, "display.max_rows", 200)
 
-# keep_default_na=False first, so we can see the raw strings used for "missing"
+# read everything as text first to see which strings are used for "missing"
 raw = pd.read_csv(d / "cell2celltrain.csv", dtype=str, keep_default_na=False)
 hold_raw = pd.read_csv(d / "cell2cellholdout.csv", dtype=str, keep_default_na=False)
 print("train shape", raw.shape, "| holdout shape", hold_raw.shape)
