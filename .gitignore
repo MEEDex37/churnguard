@@ -10,11 +10,8 @@ __pycache__/
 # saved predictions, made again by the step scripts
 results/*.npy
 
-# the other models are too big for GitHub (rf.joblib is 139.5 MB), step3_models.py makes them again
-models/lr.joblib
-models/rf.joblib
-models/svm.joblib
-models/mlp.joblib
-models/tabnet.joblib
-models/*_tuned.joblib
+# only the final model and the form's starting values are shared, the other models are made again
+# by step3_models.py (and rf.joblib is too big for GitHub, 139.5 MB)
+models/*.joblib
 !models/xgboost_tuned.joblib
+!models/form_defaults.joblib

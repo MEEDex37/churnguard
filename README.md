@@ -70,7 +70,7 @@ Run these from the project folder.
 | `churnguard.py` | shared code: loading, the 80/20 split, cleaning, the pipeline, evaluation, scoring, SHAP reasons |
 | `app/` | the Streamlit app, its theme and its own small `requirements.txt` |
 | `notebooks/` | the two notebooks and the script for each step |
-| `models/` | the final model (pipeline + cutoff), the untuned XGBoost, and the form's starting values |
+| `models/` | the final model (pipeline + cutoff) and the form's starting values |
 | `results/` | comparison tables, tuning results, EDA and SHAP charts |
 | `data/` | the Kaggle CSV files |
 
