@@ -1,2 +1,2 @@
-model,retention_cols,recall,precision,f1,pr_auc,roc_auc,accuracy,cutoff,fit_s_per_fold,predict_s_per_fold,rerun_max_oof_diff,final_fit_s,file_bytes,settings
-Random Forest,dropped,0.7908913246664967,0.3552265007823532,0.4902559780891183,0.4212308554218534,0.6567054210365274,0.5260180718466096,0.25,5.300811139999132,0.23936443999991752,0.0,6.4894877999977325,139534561,"defaults (100 trees, full depth), class_weight=""balanced"""
+model,retention_cols,recall,precision,f1,pr_auc,roc_auc,accuracy,cutoff,fit_s_per_fold,predict_s_per_fold,final_fit_s,file_bytes,settings
+Random Forest,dropped,0.7908913246664967,0.3552265007823532,0.4902559780891183,0.4212308554218534,0.6567054210365274,0.5260180718466096,0.25,5.300811139999132,0.2393644399999175,6.4894877999977325,139534561,"defaults (100 trees, full depth), class_weight=""balanced"""

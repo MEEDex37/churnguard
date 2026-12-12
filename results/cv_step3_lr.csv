@@ -1,2 +1,2 @@
-model,retention_cols,recall,precision,f1,pr_auc,roc_auc,accuracy,cutoff,fit_s_per_fold,predict_s_per_fold,rerun_max_oof_diff,final_fit_s,file_bytes,settings
-Logistic Regression,dropped,0.8427224063216926,0.32454188481675394,0.46861489758794206,0.3750079353052522,0.6151497200425656,0.4492004799569018,0.4185124000439717,2.7963099800021154,0.18881605999922613,0.0,2.9844404000032227,15622,"class_weight=""balanced"", max_iter=2000"
+model,retention_cols,recall,precision,f1,pr_auc,roc_auc,accuracy,cutoff,fit_s_per_fold,predict_s_per_fold,final_fit_s,file_bytes,settings
+Logistic Regression,dropped,0.8427224063216926,0.3245418848167539,0.468614897587942,0.3750079353052522,0.6151497200425656,0.4492004799569018,0.4185124000439717,2.7963099800021154,0.1888160599992261,2.9844404000032227,15622,"class_weight=""balanced"", max_iter=2000"
