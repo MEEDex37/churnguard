@@ -1,6 +1,6 @@
 # ChurnGuard
 
-Customer churn prediction for a telecom company. Machine Learning course project, Helwan University, Faculty of Engineering, 2026/2027.
+Customer churn prediction for a telecom company. Machine Learning course project, Capital University, Faculty of Engineering, 2026/2027.
 
 ChurnGuard predicts which customers are likely to leave, shows the main reasons for each customer, and ranks customers by revenue at risk (churn probability × monthly revenue), so a retention team can call the most valuable at-risk customers first.
 
@@ -22,8 +22,9 @@ All the tables (before and after tuning, times, model sizes) are in `results/` a
 ## Just run the app (Windows)
 
 1. Install Python 3.13 from python.org (tick "Add python.exe to PATH").
-2. Extract the zip, then double-click `run_app.bat` (if Windows warns about it, click "More info", then "Run anyway"). The first time it installs what the app needs (a few minutes), then the app opens in your browser. After that it starts in a few seconds.
-3. To try the CSV upload tab, upload `data/cell2cellholdout.csv`.
+2. Download the project (green **Code** button, then **Download ZIP**) and extract it.
+3. Double-click `run_app.bat` (if Windows warns about it, click "More info", then "Run anyway"). The first time it installs what the app needs (a few minutes), then the app opens in your browser. After that it starts in a few seconds. The app does not need the data.
+4. To try the CSV upload tab, download the data (see [Data](#data)) and upload `cell2cellholdout.csv`.
 
 Close the black window to stop the app.
 
@@ -72,7 +73,7 @@ Run these from the project folder.
 | `notebooks/` | the two notebooks and the script for each step |
 | `models/` | the final model (pipeline + cutoff) and the form's starting values |
 | `results/` | comparison tables, tuning results, EDA and SHAP charts |
-| `data/` | the Kaggle CSV files |
+| `data/` | the Kaggle CSV files (not in GitHub, see [Data](#data)) |
 
 ## License
 
